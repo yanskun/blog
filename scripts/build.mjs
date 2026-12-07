@@ -17,15 +17,13 @@ export const SITE = {
     { label: "GitHub", href: "https://github.com/yanskun" },
     { label: "X", href: "https://x.com/yanskun" },
     { label: "Resume", href: "https://yanskun.github.io/resume/" },
-  ],
-  externalWriting: [
     { label: "Zenn", href: "https://zenn.dev/yanskun" },
     { label: "Qiita", href: "https://qiita.com/yanskun" },
   ],
   career: [
     {
       company: "株式会社Finswer",
-      period: "2024-07 – Present",
+      period: "2024-07 –",
       role: "Software Engineer",
     },
     {
@@ -250,10 +248,6 @@ function renderIndexPage(posts) {
     )
     .join("\n");
 
-  const externalLinks = SITE.externalWriting
-    .map((l) => `<a href="${escapeHtml(l.href)}">${escapeHtml(l.label)}</a>`)
-    .join(" / ");
-
   const careerItems = SITE.career
     .map(
       (item) => `        <li>
@@ -286,7 +280,6 @@ ${careerItems}
       <ul class="post-list">
 ${postItems}
       </ul>
-      <p class="external-note">${externalLinks} にも書いています。</p>
     </section>`;
 
   return renderLayout({

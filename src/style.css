@@ -150,14 +150,6 @@ a:hover {
   font-variant-numeric: tabular-nums;
 }
 
-.external-note {
-  margin-top: 2rem;
-  padding-top: 1.25rem;
-  border-top: 1px solid var(--border);
-  color: var(--muted);
-  font-size: 0.9rem;
-}
-
 .back-nav {
   margin-bottom: 2.25rem;
   font-size: 0.9rem;
