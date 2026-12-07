@@ -40,7 +40,10 @@ const server = http.createServer(async (req, res) => {
   const filePath = await resolveFile(req.url || "/");
   if (!filePath) {
     const notFound = await fsp.readFile(path.join(publicDir, "404.html"));
-    res.writeHead(404, { "content-type": MIME_TYPES[".html"] });
+    res.writeHead(404, {
+      "content-type": MIME_TYPES[".html"],
+      "cache-control": "no-store",
+    });
     res.end(notFound);
     return;
   }
@@ -49,6 +52,7 @@ const server = http.createServer(async (req, res) => {
   const content = await fsp.readFile(filePath);
   res.writeHead(200, {
     "content-type": MIME_TYPES[ext] || "application/octet-stream",
+    "cache-control": "no-store",
   });
   res.end(content);
 });

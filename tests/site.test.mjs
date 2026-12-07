@@ -11,6 +11,7 @@ const GA_ID = "G-9Y288YBFZ1";
 test("required static files exist in public/", async () => {
   for (const file of [
     "index.html",
+    "about/index.html",
     "404.html",
     "style.css",
     "sitemap.xml",
@@ -25,9 +26,9 @@ test("index.html contains profile, links, career, local assets, and analytics", 
   const html = await fs.readFile(path.join(publicDir, "index.html"), "utf8");
 
   assert.match(html, /<h1>yanskun<\/h1>/);
+  assert.match(html, /href="\/about\/"/);
   assert.match(html, /https:\/\/github\.com\/yanskun/);
   assert.match(html, /https:\/\/x\.com\/yanskun/);
-  assert.match(html, /https:\/\/yanskun\.github\.io\/resume\//);
   assert.match(html, /https:\/\/zenn\.dev\/yanskun/);
   assert.match(html, /https:\/\/qiita\.com\/yanskun/);
   assert.match(html, /株式会社Finswer/);
@@ -35,6 +36,26 @@ test("index.html contains profile, links, career, local assets, and analytics", 
   assert.match(html, /シアトルコンサルティング株式会社/);
   assert.match(html, /href="\.\/style\.css"/);
   assert.match(html, /href="\.\/favicon\.ico"/);
+  assert.match(html, new RegExp(GA_ID));
+});
+
+test("about/index.html contains profile sections, canonical URL, navigation, and analytics", async () => {
+  const html = await fs.readFile(
+    path.join(publicDir, "about", "index.html"),
+    "utf8"
+  );
+
+  assert.match(html, /<h1>About<\/h1>/);
+  assert.match(
+    html,
+    /<link rel="canonical" href="https:\/\/yanskun\.com\/about\/">/
+  );
+  assert.match(html, /How I Work/);
+  assert.match(html, /Likes/);
+  assert.match(html, /Tech &amp; Workflow/);
+  assert.match(html, /Experience/);
+  assert.match(html, /href="\/"/);
+  assert.match(html, /href="\/style\.css"/);
   assert.match(html, new RegExp(GA_ID));
 });
 
@@ -47,6 +68,7 @@ test("404.html links back to top and includes analytics", async () => {
 test("sitemap.xml and _redirects define canonical and legacy routes", async () => {
   const sitemap = await fs.readFile(path.join(publicDir, "sitemap.xml"), "utf8");
   assert.match(sitemap, /<loc>https:\/\/yanskun\.com\/<\/loc>/);
+  assert.match(sitemap, /<loc>https:\/\/yanskun\.com\/about\/<\/loc>/);
 
   const redirects = await fs.readFile(path.join(publicDir, "_redirects"), "utf8");
   assert.match(redirects, /\/blog\/\*\s+\/\s+301/);
