@@ -1,34 +1,19 @@
 # yanskun.com
 
-[yanskun.com](https://yanskun.com) の静的サイト・ブログ。フレームワークを使わず、Markdown から HTML / CSS / Sitemap を生成します。
+[yanskun.com](https://yanskun.com) の静的サイト。フレームワーク・ビルドステップ・外部パッケージ依存なしの HTML / CSS で構成しています。
+
+過去のブログ記事の原稿は `content/blog/` にアーカイブとして残しています（配信対象外）。
 
 ## Development
 
 ```sh
-npm install
-npm run dev    # http://localhost:3000 でプレビュー & ファイル変更時に自動再ビルド
-npm run build  # dist/ に静的ファイルを出力
-npm test       # ビルド検証テストを実行
-```
-
-## Writing a Post
-
-`content/blog/<slug>.md` を追加します（`.` 始まりのファイルはビルド対象外）。
-
-```md
----
-title: 記事タイトル
-date: 2026-12-07
-tags:
-  - Note
----
-
-本文をここに書く。
+npm run dev   # http://localhost:3000 で public/ をプレビュー
+npm test      # 静的ファイルの検証テストを実行
 ```
 
 ## Deployment (Netlify / Cloudflare Pages)
 
-純粋な静的ファイルを `dist/` に出力するため、Netlify・Cloudflare Pages のどちらでも同じ設定で公開できます。
+`public/` をそのまま配信するだけで公開できます（ビルドコマンド不要）。
 
-- **Build command**: `npm run build`
-- **Build output directory**: `dist`
+- **Build command**: （空）
+- **Build output directory**: `public`

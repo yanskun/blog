@@ -1,13 +1,9 @@
 {
-  "name": "yanskun-blog",
+  "name": "yanskun-site",
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node scripts/build.mjs",
     "dev": "node scripts/dev.mjs",
-    "test": "node tests/build.test.mjs"
-  },
-  "devDependencies": {
-    "marked": "^18.4.0"
+    "test": "node tests/site.test.mjs"
   }
 }
