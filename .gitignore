@@ -1,11 +1,5 @@
 node_modules
-*.log*
-.nuxt
-.nitro
-.cache
-.output
-.env
 dist
-
-.yarn/cache
-.yarn/install-state.gz
+*.log*
+.env
+.DS_Store

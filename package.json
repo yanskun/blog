@@ -1,38 +1,13 @@
 {
+  "name": "yanskun-blog",
   "private": true,
+  "type": "module",
   "scripts": {
-    "build": "nuxt build",
-    "dev": "nuxt dev",
-    "generate": "nuxt generate",
-    "preview": "nuxt preview"
+    "build": "node scripts/build.mjs",
+    "dev": "node scripts/dev.mjs",
+    "test": "node --test --test-isolation=none tests/build.test.mjs"
   },
   "devDependencies": {
-    "@fortawesome/fontawesome-svg-core": "^6.3.0",
-    "@fortawesome/free-brands-svg-icons": "^6.3.0",
-    "@fortawesome/free-solid-svg-icons": "^6.5.2",
-    "@fortawesome/vue-fontawesome": "^3.0.3",
-    "@netlify/plugin-sitemap": "^0.8.1",
-    "@nuxt/content": "^2.13.2",
-    "@nuxt/image": "^1.7.0",
-    "@nuxtjs/tailwindcss": "^6.12.0",
-    "@tailwindcss/aspect-ratio": "^0.4.2",
-    "@tailwindcss/typography": "^0.5.8",
-    "@volar/vue-language-plugin-pug": "^1.6.5",
-    "@vueuse/components": "^11.0.0",
-    "@vueuse/core": "^11.0.0",
-    "@vueuse/nuxt": "^11.0.0",
-    "daisyui": "^2.51.6",
-    "nuxt": "^3.12.2",
-    "postcss-custom-properties": "^14.0.0",
-    "pug": "^3.0.2",
-    "rss": "^1.2.2",
-    "sass": "1.77.8",
-    "sitemap": "^8.0.0",
-    "vue-gtag": "^2.0.1",
-    "vue3-smooth-scroll": "^0.8.1"
-  },
-  "dependencies": {
-    "dayjs": "^1.11.7"
-  },
-  "packageManager": "yarn@4.5.0"
+    "marked": "^18.4.0"
+  }
 }

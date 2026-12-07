@@ -1,8 +1,9 @@
-[[plugins]]
-package = "@netlify/plugin-sitemap"
+[build]
+command = "npm run build"
+publish = "dist"
 
 [[redirects]]
-from = "https://yasudanaoya.com/"
-to = "https://yanskun.com/"
+from = "https://yasudanaoya.com/*"
+to = "https://yanskun.com/:splat"
 status = 301
 force = true
