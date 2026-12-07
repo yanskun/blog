@@ -1,4 +1,6 @@
 [build]
+# 空文字や省略にすると Netlify UI 側の旧 Build command にフォールバックして失敗するため no-op を明示する
+command = "true"
 publish = "public"
 
 [[redirects]]

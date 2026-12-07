@@ -73,3 +73,12 @@ test("sitemap.xml and _redirects define canonical and legacy routes", async () =
   const redirects = await fs.readFile(path.join(publicDir, "_redirects"), "utf8");
   assert.match(redirects, /\/blog\/\*\s+\/\s+301/);
 });
+
+test("netlify.toml publishes public/ with an explicit build command override", async () => {
+  const netlifyToml = await fs.readFile(
+    path.resolve(publicDir, "..", "netlify.toml"),
+    "utf8"
+  );
+  assert.match(netlifyToml, /^command\s*=\s*"[^"]+"/m);
+  assert.match(netlifyToml, /^publish\s*=\s*"public"/m);
+});
