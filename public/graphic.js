@@ -33,13 +33,15 @@
   let stageCanvas = null;
   let stageCtx = null;
   let stageTime = 0;
-  let stars = [];
-  let embers = [];
-  let shootingStar = null;
+  let clouds = [];
+  let ideaTimer = 0;
+  let lastZone = "road";
+  let commuteDestination = "office";
+  let commuteToggleBtn = null;
 
   const hero = {
-    x: 92,
-    targetX: 92,
+    x: 56,
+    targetX: 224,
     y: 0,
     vy: 0,
     facing: 1,
@@ -129,6 +131,95 @@
     ".KKKK....KKKK...",
     "................",
     "................",
+  ];
+
+  const BIKE_PALETTE = {
+    ...HERO_PALETTE,
+    F: "#52b8ff", // crossbike frame
+    W: "#eef3ff", // wheel rim & spokes
+    G: "#9cb0d9", // handlebar & fork
+  };
+
+  const BIKE_HERO_A = [
+    "......KKKKKK........",
+    ".....KHHHHHHK.......",
+    "....KHHhhhhHHK......",
+    "....KKKKKKKKKK......",
+    ".....KSSSSSSK.......",
+    ".....KSSKSESK.......",
+    ".....KSSSSSSK.......",
+    "......KCCCCK........",
+    ".....KHHHHHHKK......",
+    ".....KHHhHHHHGK.....",
+    "....KPPKHHHH.KGG....",
+    "...KPP..KPP...KF....",
+    "..KKKK..KFFKKKKFK...",
+    ".KWWWWK..KFF..KWWWWK",
+    "KWKKKKWK.KFK.KWKKKKWK",
+    "KWKWKKWK..K..KWKKWKWK",
+    ".KWWWWK.......KWWWWK",
+    "..KKKK.........KKKK.",
+  ];
+
+  const BIKE_HERO_B = [
+    "......KKKKKK........",
+    ".....KHHHHHHK.......",
+    "....KHHhhhhHHK......",
+    "....KKKKKKKKKK......",
+    ".....KSSSSSSK.......",
+    ".....KSSKSESK.......",
+    ".....KSSSSSSK.......",
+    "......KCCCCK........",
+    ".....KHHHHHHKK......",
+    ".....KHHhHHHHGK.....",
+    ".....KPPKHHH.KGG....",
+    "....KPP..KPP..KF....",
+    "..KKKK..KFFKKKKFK...",
+    ".KWWWWK..KFF..KWWWWK",
+    "KWKKWKWK.KFK.KWKWKKWK",
+    "KWKKKKWK..K..KWKKKKWK",
+    ".KWWWWK.......KWWWWK",
+    "..KKKK.........KKKK.",
+  ];
+
+  const BIKE_HERO_JUMP = [
+    "......KKKKKK........",
+    ".....KHHHHHHK.......",
+    "....KHHhhhhHHK......",
+    "....KKKKKKKKKK......",
+    ".....KSSSSSSK.......",
+    ".....KSSKSESK.......",
+    ".....KSSSSSSK.......",
+    "......KCCCCK........",
+    ".....KHHHHHHKK......",
+    ".....KHHhHHHHGK.....",
+    "....KPPKHHHH.KGG....",
+    "...KPP..KPP...KF....",
+    "..KKKK..KFFKKKKFK...",
+    ".KWWWWK..KFF.KWWWWK.",
+    "KWKKKKWK.KFK.KWKWKWK",
+    ".KWWWWK...K...KWWWWK",
+    "..KKKK.........KKKK.",
+    "....................",
+  ];
+
+  const IDEA_BULB_PALETTE = {
+    ".": null,
+    K: "#090d1c",
+    Y: "#f7d046",
+    W: "#ffffff",
+    G: "#9cb0d9",
+  };
+
+  const IDEA_BULB = [
+    "....Y....",
+    ".Y..K..Y.",
+    "...KYK...",
+    "..KYWYK..",
+    "..KYYYK..",
+    "...KYK...",
+    "...KGK...",
+    "....K....",
   ];
 
   const PORTRAIT_SPRITE = [
@@ -452,33 +543,61 @@
   }
 
   /* ------------------------------------------------------------------------
-     Pixel-Art Field Renderer (Camp Diorama & 404 Dungeon)
+     Pixel-Art Field Renderer (Bicycle Commute & 404 Dungeon)
      ------------------------------------------------------------------------ */
 
   function seedStage() {
-    stars = [];
-    for (let i = 0; i < 34; i += 1) {
-      stars.push({
-        x: Math.floor(Math.random() * STAGE_W),
-        y: Math.floor(4 + Math.random() * 44),
-        phase: Math.random() * Math.PI * 2,
-        big: i % 6 === 0,
-      });
+    clouds = [
+      { x: 34, y: 12, w: 26, speed: 4.5 },
+      { x: 148, y: 18, w: 34, speed: 3.2 },
+      { x: 248, y: 10, w: 22, speed: 5.1 },
+    ];
+    ideaTimer = 0;
+    lastZone = "home";
+    commuteDestination = "office";
+    if (pageKind === "404") {
+      hero.x = 86;
+      hero.targetX = 86;
+    } else {
+      // Start in front of HOME and commute toward OFFICE
+      hero.x = 58;
+      hero.targetX = 228;
     }
-    embers = [];
-    for (let i = 0; i < 10; i += 1) {
-      embers.push({
-        x: 204 + (Math.random() - 0.5) * 10,
-        y: stageH - 22 - Math.random() * 24,
-        vy: 8 + Math.random() * 14,
-        life: Math.random(),
-      });
-    }
-    hero.x = pageKind === "404" ? 86 : 112;
-    hero.targetX = hero.x;
     hero.y = 0;
     hero.vy = 0;
     hero.facing = 1;
+    syncCommuteToggleLabel();
+  }
+
+  function syncCommuteToggleLabel() {
+    if (!commuteToggleBtn) return;
+    if (commuteDestination === "office") {
+      commuteToggleBtn.textContent = "◀ HOME へ かえる";
+      commuteToggleBtn.setAttribute("aria-label", "自宅へ帰る");
+    } else {
+      commuteToggleBtn.textContent = "OFFICE へ しゅっぱつ ▶";
+      commuteToggleBtn.setAttribute("aria-label", "会社へ出社する");
+    }
+  }
+
+  function goToDestination(dest, announce = true) {
+    commuteDestination = dest;
+    syncCommuteToggleLabel();
+    if (dest === "office") {
+      hero.targetX = 228;
+      ideaTimer = 3.2;
+      playSfx("select");
+      if (announce) {
+        setMessage("オフィス（OFFICE）へ 出社！ ざつだん から 偶発的な アイデア が ひらめいた！");
+      }
+    } else {
+      hero.targetX = 56;
+      ideaTimer = 0;
+      playSfx("cursor");
+      if (announce) {
+        setMessage("じたく（HOME）へ きたく！ リモート での しゅうちゅう や きゅうけい も たいせつ。");
+      }
+    }
   }
 
   function triggerJump() {
@@ -491,8 +610,8 @@
   function updateStage(dt) {
     stageTime += dt;
 
-    // Keyboard horizontal walk
-    const speed = 74;
+    // Horizontal ride / walk
+    const speed = pageKind === "404" ? 74 : 92;
     if (keys.left) {
       hero.x -= speed * dt;
       hero.targetX = hero.x;
@@ -514,9 +633,35 @@
       }
     }
 
-    hero.x = Math.max(18, Math.min(STAGE_W - 34, hero.x));
+    const minX = pageKind === "404" ? 18 : 54;
+    const maxX = pageKind === "404" ? STAGE_W - 34 : 234;
+    hero.x = Math.max(minX, Math.min(maxX, hero.x));
     if (hero.walking) {
-      hero.walkPhase += dt * 9;
+      hero.walkPhase += dt * 11;
+    }
+
+    // Trigger idea lightbulb when arriving at OFFICE & sync toggle when reaching HOME/OFFICE
+    if (pageKind !== "404") {
+      const currentZone = hero.x >= 218 ? "office" : hero.x <= 66 ? "home" : "road";
+      if (currentZone === "office" && lastZone !== "office") {
+        ideaTimer = 3.2;
+        commuteDestination = "office";
+        syncCommuteToggleLabel();
+      } else if (currentZone === "home" && lastZone !== "home") {
+        commuteDestination = "home";
+        syncCommuteToggleLabel();
+      }
+      lastZone = currentZone;
+      if (ideaTimer > 0) {
+        ideaTimer = Math.max(0, ideaTimer - dt);
+      }
+
+      for (const cl of clouds) {
+        cl.x += cl.speed * dt;
+        if (cl.x > STAGE_W + 10) {
+          cl.x = -cl.w - 6;
+        }
+      }
     }
 
     // Jump physics
@@ -533,34 +678,6 @@
       hero.speechTimer = Math.max(0, hero.speechTimer - dt);
     }
 
-    // Shooting star
-    if (!shootingStar && Math.random() < dt * 0.18) {
-      shootingStar = {
-        x: 60 + Math.random() * 180,
-        y: 6 + Math.random() * 18,
-        vx: 95,
-        vy: 34,
-        life: 0.7,
-      };
-    } else if (shootingStar) {
-      shootingStar.x += shootingStar.vx * dt;
-      shootingStar.y += shootingStar.vy * dt;
-      shootingStar.life -= dt;
-      if (shootingStar.life <= 0) shootingStar = null;
-    }
-
-    // Campfire embers
-    for (const e of embers) {
-      e.y -= e.vy * dt;
-      e.x += Math.sin(stageTime * 4 + e.life * 10) * 6 * dt;
-      e.life -= dt * 0.7;
-      if (e.life <= 0) {
-        e.x = 204 + (Math.random() - 0.5) * 8;
-        e.y = stageH - 22;
-        e.life = 0.7 + Math.random() * 0.5;
-      }
-    }
-
     // 404 slime hop
     slime.hopPhase += dt * 4.5;
     if (slime.hitTimer > 0) {
@@ -568,177 +685,205 @@
     }
   }
 
-  function drawCampScene(ctx) {
-    const groundY = stageH - 18;
+  function drawCommuteScene(ctx) {
+    const roadTop = stageH - 18;
+    const sidewalkY = roadTop - 6;
 
-    // 4-band pixel night sky
+    // 4-band morning-to-sky pixel gradient
+    const skyH = sidewalkY;
+    const b1 = Math.floor(skyH * 0.28);
+    const b2 = Math.floor(skyH * 0.56);
+    const b3 = Math.floor(skyH * 0.8);
     const bands = [
-      { y: 0, h: 24, c: "#090e24" },
-      { y: 24, h: 22, c: "#101a3b" },
-      { y: 46, h: 22, c: "#182652" },
-      { y: 68, h: groundY - 68, c: "#213366" },
+      { y: 0, h: b1, c: "#192957" },
+      { y: b1, h: b2 - b1, c: "#294682" },
+      { y: b2, h: b3 - b2, c: "#4870ad" },
+      { y: b3, h: skyH - b3, c: "#d99268" },
     ];
     for (const b of bands) {
       ctx.fillStyle = b.c;
       ctx.fillRect(0, b.y, STAGE_W, Math.max(0, b.h));
     }
-    // Simple checkerboard pixel dither lines between sky bands
-    ctx.fillStyle = "#101a3b";
-    for (let x = 0; x < STAGE_W; x += 2) ctx.fillRect(x, 23, 1, 1);
-    ctx.fillStyle = "#182652";
-    for (let x = 1; x < STAGE_W; x += 2) ctx.fillRect(x, 45, 1, 1);
+    // Checkerboard pixel dither seams
+    ctx.fillStyle = "#294682";
+    for (let x = 0; x < STAGE_W; x += 2) ctx.fillRect(x, b1 - 1, 1, 1);
+    ctx.fillStyle = "#4870ad";
+    for (let x = 1; x < STAGE_W; x += 2) ctx.fillRect(x, b2 - 1, 1, 1);
+    ctx.fillStyle = "#d99268";
+    for (let x = 0; x < STAGE_W; x += 2) ctx.fillRect(x, b3 - 1, 1, 1);
 
-    // Pixel moon
-    ctx.fillStyle = "#f7e79c";
-    ctx.fillRect(268, 12, 12, 12);
-    ctx.fillRect(270, 10, 8, 16);
-    ctx.fillRect(266, 14, 16, 8);
-    ctx.fillStyle = "#dfd07e";
-    ctx.fillRect(274, 14, 3, 3);
-    ctx.fillRect(269, 18, 2, 2);
+    // Pixel morning sun
+    const sunY = Math.max(14, b3 - 8);
+    ctx.fillStyle = "#f7d046";
+    ctx.fillRect(154, sunY - 5, 12, 10);
+    ctx.fillRect(156, sunY - 7, 8, 14);
+    ctx.fillStyle = "#fff1a8";
+    ctx.fillRect(157, sunY - 4, 6, 6);
 
-    // Twinkling stars
-    for (const st of stars) {
-      const bright = Math.sin(stageTime * 2.5 + st.phase) > 0;
-      ctx.fillStyle = bright ? "#ffffff" : "#7e95c7";
-      ctx.fillRect(st.x, st.y, 1, 1);
-      if (st.big && bright) {
-        ctx.fillStyle = "#a8c5ff";
-        ctx.fillRect(st.x - 1, st.y, 3, 1);
-        ctx.fillRect(st.x, st.y - 1, 1, 3);
-      }
+    // Drifting pixel clouds
+    for (const cl of clouds) {
+      const cx = Math.round(cl.x);
+      const cy = Math.round(cl.y);
+      ctx.fillStyle = "#eef4ff";
+      ctx.fillRect(cx + 4, cy, cl.w - 8, 4);
+      ctx.fillRect(cx, cy + 3, cl.w, 4);
+      ctx.fillStyle = "#b8c8e8";
+      ctx.fillRect(cx + 2, cy + 6, cl.w - 4, 2);
     }
 
-    // Shooting star
-    if (shootingStar) {
-      ctx.fillStyle = "#ffffff";
-      ctx.fillRect(Math.round(shootingStar.x), Math.round(shootingStar.y), 2, 1);
-      ctx.fillStyle = "#82ccff";
-      ctx.fillRect(Math.round(shootingStar.x - 3), Math.round(shootingStar.y - 1), 3, 1);
-      ctx.fillRect(Math.round(shootingStar.x - 6), Math.round(shootingStar.y - 2), 2, 1);
-    }
-
-    // Far pixel mountain silhouette
-    const peaks = [
-      [15, 22], [65, 34], [120, 26], [178, 38], [242, 28], [295, 32],
+    // Distant Tokyo skyline silhouette
+    const skyline = [
+      [70, 18, 12],
+      [84, 26, 10],
+      [97, 15, 14],
+      [114, 22, 11],
+      [130, 30, 9],
+      [176, 20, 12],
+      [192, 28, 10],
+      [206, 17, 13],
+      [223, 24, 12],
     ];
-    ctx.fillStyle = "#141f42";
-    for (const [px, ph] of peaks) {
-      for (let row = 0; row < ph; row += 1) {
-        const half = Math.floor(row * 1.45);
-        ctx.fillRect(px - half, groundY - ph + row, half * 2, 1);
-      }
+    ctx.fillStyle = "#263a69";
+    for (const [bx, bh, bw] of skyline) {
+      ctx.fillRect(bx, sidewalkY - bh, bw, bh);
+    }
+    // Tiny silhouette tower in the distance
+    ctx.fillStyle = "#31497d";
+    ctx.fillRect(145, sidewalkY - 34, 2, 34);
+    ctx.fillRect(143, sidewalkY - 20, 6, 2);
+    ctx.fillRect(142, sidewalkY - 12, 8, 12);
+
+    // Sidewalk & curb
+    ctx.fillStyle = "#48577a";
+    ctx.fillRect(0, sidewalkY, STAGE_W, 5);
+    ctx.fillStyle = "#7a8bb0";
+    ctx.fillRect(0, sidewalkY + 5, STAGE_W, 1);
+
+    // Street trees & lamps along commute path
+    const treeXs = [78, 124, 174, 218];
+    for (const tx of treeXs) {
+      ctx.fillStyle = "#61412b";
+      ctx.fillRect(tx, sidewalkY - 9, 2, 9);
+      ctx.fillStyle = "#246641";
+      ctx.fillRect(tx - 4, sidewalkY - 17, 10, 9);
+      ctx.fillStyle = "#388c59";
+      ctx.fillRect(tx - 3, sidewalkY - 19, 8, 5);
+    }
+    for (const lx of [102, 198]) {
+      ctx.fillStyle = "#6d7fa6";
+      ctx.fillRect(lx, sidewalkY - 22, 2, 22);
+      ctx.fillRect(lx, sidewalkY - 22, 5, 2);
+      ctx.fillStyle = "#f7e27c";
+      ctx.fillRect(lx + 3, sidewalkY - 20, 2, 2);
     }
 
-    // Pixel pine trees
-    const treeXs = [18, 36, 78, 152, 246, 288, 304];
-    for (let i = 0; i < treeXs.length; i += 1) {
-      const tx = treeXs[i];
-      const th = i % 2 === 0 ? 18 : 14;
-      ctx.fillStyle = "#14382c";
-      for (let r = 0; r < th; r += 2) {
-        const w = 2 + Math.floor(r * 0.7);
-        ctx.fillRect(tx - Math.floor(w / 2), groundY - th - 4 + r, w, 2);
-      }
-      ctx.fillStyle = "#4d3221";
-      ctx.fillRect(tx - 1, groundY - 4, 2, 4);
+    // Asphalt road & dashed center line
+    ctx.fillStyle = "#1f2538";
+    ctx.fillRect(0, roadTop, STAGE_W, stageH - roadTop);
+    ctx.fillStyle = "#dce4f7";
+    for (let x = 6; x < STAGE_W; x += 20) {
+      ctx.fillRect(x, roadTop + 8, 10, 2);
     }
 
-    // Ground grass strip
-    ctx.fillStyle = "#1d4a34";
-    ctx.fillRect(0, groundY, STAGE_W, 4);
-    ctx.fillStyle = "#143326";
-    ctx.fillRect(0, groundY + 4, STAGE_W, stageH - groundY - 4);
-    ctx.fillStyle = "#2b6b49";
-    for (let x = 2; x < STAGE_W; x += 10) {
-      ctx.fillRect(x, groundY + 1, 3, 1);
-      ctx.fillRect(x + 5, groundY + 6, 2, 1);
+    // Left: HOME (warm pixel house)
+    const homeX = 10;
+    const homeW = 38;
+    const homeH = 26;
+    const homeTop = sidewalkY - homeH;
+    // House body
+    ctx.fillStyle = "#ebe3cf";
+    ctx.fillRect(homeX, homeTop, homeW, homeH);
+    ctx.fillStyle = "#c9be9f";
+    ctx.fillRect(homeX, homeTop, homeW, 2);
+    // Pitched roof
+    for (let r = 0; r < 14; r += 1) {
+      const inset = 13 - r;
+      ctx.fillStyle = r % 3 === 0 ? "#c95a3c" : "#a8442a";
+      ctx.fillRect(homeX - 3 + inset, homeTop - 14 + r, homeW + 6 - inset * 2, 1);
     }
-
-    // Solo camp tent (left)
-    const tentX = 44;
-    for (let r = 0; r < 18; r += 1) {
-      const half = Math.floor(r * 0.9);
-      ctx.fillStyle = r % 3 === 0 ? "#d97b38" : "#bf662a";
-      ctx.fillRect(tentX + 16 - half, groundY - 18 + r, half * 2, 1);
-    }
-    ctx.fillStyle = "#181d33";
-    for (let r = 6; r < 18; r += 1) {
-      const half = Math.floor((r - 5) * 0.45);
-      ctx.fillRect(tentX + 16 - half, groundY - 18 + r, half * 2, 1);
-    }
-    // Warm lamp inside tent
+    // Chimney
+    ctx.fillStyle = "#8a3622";
+    ctx.fillRect(homeX + 27, homeTop - 13, 5, 8);
+    // Warm lit window & front door
+    ctx.fillStyle = "#090d1c";
+    ctx.fillRect(homeX + 5, homeTop + 7, 11, 10);
     ctx.fillStyle = "#f7d046";
-    ctx.fillRect(tentX + 15, groundY - 8, 2, 3);
-
-    // Parked crossbike next to tent
-    const bikeX = 16;
-    ctx.fillStyle = "#080c1c";
-    ctx.fillRect(bikeX + 1, groundY - 5, 5, 5);
-    ctx.fillRect(bikeX + 13, groundY - 5, 5, 5);
-    ctx.fillStyle = "#b8c7e6";
-    ctx.fillRect(bikeX + 2, groundY - 4, 3, 3);
-    ctx.fillRect(bikeX + 14, groundY - 4, 3, 3);
-    ctx.fillStyle = "#52b8ff";
-    ctx.fillRect(bikeX + 4, groundY - 7, 10, 1);
-    ctx.fillRect(bikeX + 6, groundY - 9, 2, 5);
-    ctx.fillRect(bikeX + 13, groundY - 10, 2, 6);
-    ctx.fillStyle = "#f7d046";
-    ctx.fillRect(bikeX + 5, groundY - 10, 4, 1);
-    ctx.fillRect(bikeX + 12, groundY - 11, 4, 1);
-
-    // Campfire warm ground glow
-    const flicker = Math.floor(stageTime * 8) % 3;
-    const glowW = 36 + flicker * 4;
-    ctx.fillStyle = "rgba(255, 148, 66, 0.16)";
-    ctx.fillRect(204 - Math.floor(glowW / 2), groundY - 2, glowW, 7);
-
-    // Campfire logs & 3-frame pixel flame
+    ctx.fillRect(homeX + 6, homeTop + 8, 9, 8);
+    ctx.fillStyle = "#a8442a";
+    ctx.fillRect(homeX + 10, homeTop + 8, 1, 8);
+    ctx.fillRect(homeX + 6, homeTop + 12, 9, 1);
     ctx.fillStyle = "#6e4226";
-    ctx.fillRect(198, groundY - 3, 12, 3);
-    ctx.fillStyle = "#4d2c19";
-    ctx.fillRect(200, groundY - 1, 8, 2);
+    ctx.fillRect(homeX + 22, homeTop + 10, 10, 16);
+    ctx.fillStyle = "#f7d046";
+    ctx.fillRect(homeX + 29, homeTop + 17, 2, 2);
+    // Red mailbox next to house
+    ctx.fillStyle = "#6b7b9e";
+    ctx.fillRect(homeX + homeW + 3, sidewalkY - 7, 2, 7);
+    ctx.fillStyle = "#e85454";
+    ctx.fillRect(homeX + homeW + 2, sidewalkY - 11, 5, 4);
 
-    ctx.fillStyle = "#ff5b36";
-    ctx.fillRect(200, groundY - 9 - (flicker === 1 ? 1 : 0), 8, 6);
-    ctx.fillStyle = "#ff9442";
-    ctx.fillRect(201, groundY - 12 - (flicker === 2 ? 2 : 0), 6, 7);
-    ctx.fillStyle = "#f7e25c";
-    ctx.fillRect(203, groundY - 8 - (flicker === 0 ? 2 : 0), 2, 4);
+    // Right: OFFICE (modern pixel office building)
+    const offX = 258;
+    const offW = 52;
+    const offH = Math.min(54, sidewalkY - 12);
+    const offTop = sidewalkY - offH;
+    // Building body
+    ctx.fillStyle = "#26395e";
+    ctx.fillRect(offX, offTop, offW, offH);
+    ctx.fillStyle = "#3b568a";
+    ctx.fillRect(offX, offTop, 3, offH);
+    ctx.fillRect(offX, offTop, offW, 3);
+    // Rooftop antenna & sign bar
+    ctx.fillStyle = "#9cb0d9";
+    ctx.fillRect(offX + 10, offTop - 8, 2, 8);
+    ctx.fillStyle = "#ff6262";
+    if (Math.floor(stageTime * 2) % 2 === 0) {
+      ctx.fillRect(offX + 10, offTop - 9, 2, 2);
+    }
+    ctx.fillStyle = "#121c3a";
+    ctx.fillRect(offX + 16, offTop - 7, 26, 7);
+    ctx.fillStyle = "#52b8ff";
+    ctx.fillRect(offX + 18, offTop - 5, 22, 3);
+    // Office window grid
+    for (let wy = offTop + 7; wy < sidewalkY - 16; wy += 9) {
+      for (let wx = offX + 6; wx < offX + offW - 8; wx += 10) {
+        const warm = (wx + wy) % 3 !== 0;
+        ctx.fillStyle = warm ? "#f7e27c" : "#82ccff";
+        ctx.fillRect(wx, wy, 6, 5);
+      }
+    }
+    // Office glass entrance & canopy
+    ctx.fillStyle = "#111930";
+    ctx.fillRect(offX + 14, sidewalkY - 13, 24, 13);
+    ctx.fillStyle = "#6cc8ff";
+    ctx.fillRect(offX + 16, sidewalkY - 11, 9, 11);
+    ctx.fillRect(offX + 27, sidewalkY - 11, 9, 11);
+    ctx.fillStyle = "#f7d046";
+    ctx.fillRect(offX + 12, sidewalkY - 14, 28, 2);
 
-    // Rising embers
-    for (const e of embers) {
-      ctx.fillStyle = e.life > 0.4 ? "#f7d046" : "#ff6b3d";
-      ctx.fillRect(Math.round(e.x), Math.round(e.y), 1, 1);
+    // Idea lightbulb popping above OFFICE when arrived (or subtle idle pulse)
+    if (ideaTimer > 0 || hero.x >= 218) {
+      const floatY = Math.round(Math.sin(stageTime * 6) * 2);
+      drawSprite(ctx, IDEA_BULB, IDEA_BULB_PALETTE, offX - 2, offTop - 10 + floatY, 1);
     }
 
-    // Wooden sign on right ("TOKYO")
-    ctx.fillStyle = "#7a4e2c";
-    ctx.fillRect(262, groundY - 13, 2, 13);
-    ctx.fillStyle = "#a36c3e";
-    ctx.fillRect(256, groundY - 15, 15, 7);
-    ctx.fillStyle = "#f4f7ff";
-    ctx.fillRect(258, groundY - 13, 11, 1);
-    ctx.fillRect(258, groundY - 11, 8, 1);
+    // Commuting Hero on Crossbike
+    ctx.fillStyle = "rgba(5, 8, 18, 0.5)";
+    const shadowW = Math.max(8, 18 - Math.floor(hero.y / 6));
+    ctx.fillRect(Math.round(hero.x + (20 - shadowW) / 2), roadTop + 9, shadowW, 2);
 
-    // Hero shadow & pixel sprite
-    ctx.fillStyle = "rgba(5, 8, 18, 0.55)";
-    const shadowW = Math.max(6, 12 - Math.floor(hero.y / 6));
-    ctx.fillRect(Math.round(hero.x + (16 - shadowW) / 2), groundY + 1, shadowW, 2);
-
-    const heroSprite =
+    const bikeSprite =
       hero.y > 2
-        ? HERO_JUMP
+        ? BIKE_HERO_JUMP
         : hero.walking && Math.floor(hero.walkPhase) % 2 === 1
-          ? HERO_WALK
-          : HERO_IDLE;
-    const bob = !hero.walking && hero.y === 0 && Math.floor(stageTime * 2) % 2 === 1 ? 1 : 0;
+          ? BIKE_HERO_B
+          : BIKE_HERO_A;
     drawSprite(
       ctx,
-      heroSprite,
-      HERO_PALETTE,
+      bikeSprite,
+      BIKE_PALETTE,
       hero.x,
-      groundY - 15 - hero.y + bob,
+      roadTop - 8 - hero.y,
       1,
       hero.facing < 0
     );
@@ -805,7 +950,7 @@
     if (pageKind === "404") {
       drawDungeonScene(stageCtx);
     } else {
-      drawCampScene(stageCtx);
+      drawCommuteScene(stageCtx);
     }
   }
 
@@ -852,7 +997,7 @@
 
     const hint = document.createElement("span");
     hint.className = "rpg-brand-hint";
-    hint.textContent = "[↑↓] MENU  [ENTER] IN  [ESC] BACK  [←→] WALK  [SPACE] JUMP";
+    hint.textContent = "[↑↓] MENU  [ENTER] IN  [ESC] BACK  [←→] RIDE  [SPACE] JUMP";
     brand.append(title, hint);
 
     const controls = document.createElement("div");
@@ -921,6 +1066,7 @@
     stageCanvas.addEventListener("click", (event) => {
       const rect = stageCanvas.getBoundingClientRect();
       const clickX = ((event.clientX - rect.left) / rect.width) * STAGE_W;
+      const clickY = ((event.clientY - rect.top) / rect.height) * stageH;
 
       if (pageKind === "404") {
         hero.targetX = Math.min(185, Math.max(24, clickX - 8));
@@ -934,31 +1080,38 @@
         return;
       }
 
-      if (Math.abs(clickX - (hero.x + 8)) < 18) {
+      const hitHero =
+        Math.abs(clickX - (hero.x + 10)) < 16 && clickY >= stageH - 36;
+      if (hitHero) {
         triggerJump();
-        setMessage("yanskun は ぴょんっと ジャンプ した！");
-      } else if (clickX > 186 && clickX < 224) {
-        hero.targetX = 180;
-        playSfx("cursor");
-        setMessage("たきび が パチパチ はぜている。ソロキャンプ は さいこうだ！");
-      } else if (clickX < 40) {
-        hero.targetX = 34;
-        playSfx("cursor");
-        setMessage("クロスバイク が とめてある。とうきょう から しずおか まで はしったことも！");
-      } else if (clickX >= 40 && clickX <= 82) {
-        hero.targetX = 82;
-        playSfx("cursor");
-        setMessage("テント の なか から あたたかい あかり が もれている。");
+        setMessage("クロスバイク で ぴょんっと バニーホップ した！");
+      } else if (clickX >= 246) {
+        goToDestination("office", true);
+      } else if (clickX <= 62) {
+        goToDestination("home", true);
       } else {
-        hero.targetX = clickX - 8;
+        hero.targetX = clickX - 10;
         playSfx("cursor");
-        setMessage("キャンプじょう を あるいて たんさく している……");
+        setMessage("クロスバイク で かぜ を きって はしっている……！");
       }
     });
 
     const hud = document.createElement("div");
     hud.className = "rpg-stage-hud";
-    hud.innerHTML = `<span class="rpg-stage-tag rpg-stage-tag--gold">${placeLabel}</span><span class="rpg-stage-tag rpg-stage-tag--right">16-BIT FIELD</span>`;
+    if (pageKind === "404") {
+      commuteToggleBtn = null;
+      hud.innerHTML = `<span class="rpg-stage-tag rpg-stage-tag--gold">${placeLabel}</span><span class="rpg-stage-tag">16-BIT DUNGEON</span>`;
+    } else {
+      commuteToggleBtn = document.createElement("button");
+      commuteToggleBtn.type = "button";
+      commuteToggleBtn.className = "rpg-stage-tag rpg-stage-toggle";
+      commuteToggleBtn.setAttribute("data-commute-toggle", "");
+      commuteToggleBtn.addEventListener("click", (event) => {
+        event.stopPropagation();
+        goToDestination(commuteDestination === "office" ? "home" : "office", true);
+      });
+      hud.append(commuteToggleBtn);
+    }
 
     wrap.append(stageCanvas, hud);
 
@@ -967,7 +1120,7 @@
     footer.innerHTML =
       pageKind === "404"
         ? "<span>フィールドをクリックで移動・ジャンプ</span><span>ENCOUNTER: 404 SLIME</span>"
-        : "<span>フィールドをクリックで移動（テント・焚き火・自転車も調べられます）</span><span>CLICK / SPACE TO JUMP</span>";
+        : "<span>フィールドをクリック</span><span>CLICK / SPACE TO JUMP</span>";
 
     win.append(wrap, footer);
     seedStage();
@@ -1006,7 +1159,7 @@
     const level = calcCareerLevel(data.careers);
 
     shell.append(buildTopBar("★ YANSKUN QUEST", false));
-    shell.append(buildStageWindow(false, "CAMP SITE // TOKYO"));
+    shell.append(buildStageWindow(false, "COMMUTE // TOKYO"));
 
     const grid = document.createElement("div");
     grid.className = "rpg-grid";
@@ -1022,11 +1175,11 @@
     cmdWin.append(cmdLabel);
 
     const commands = [
-      { id: "status", label: "STATUS", sub: "つよさ" },
-      { id: "quests", label: "QUEST LOG", sub: "けいれき" },
-      { id: "portals", label: "PORTALS", sub: "リンク" },
-      { id: "about", label: "ABOUT", sub: "しょうさい" },
-      { id: "end", label: "END", sub: "おわる" },
+      { id: "status", label: "STATUS" },
+      { id: "quests", label: "QUEST LOG" },
+      { id: "portals", label: "PORTALS" },
+      { id: "about", label: "ABOUT" },
+      { id: "end", label: "END" },
     ];
 
     const cmdList = document.createElement("ul");
@@ -1164,6 +1317,7 @@
         bioBox.innerHTML = [
           "<p>東京都在住のソフトウェアエンジニア。現在は株式会社Finswer にて FinTech 領域のプロダクト開発に携わっています。</p>",
           "<p>「つくったものが事業の価値になること」に面白さを感じており、使う人の体験から逆算するプロダクト開発と、Engineering Manager の経験を活かした「楽しい開発チーム」づくりが好きです。</p>",
+          "<p>リモートの良さも大切にしつつ、個人的には出社推奨派。雑談や非言語コミュニケーションのなかで偶発的に生まれるアイデアを愛しています。</p>",
           "<p>得意領域: TypeScript / JavaScript / Go / Ruby、AI 協働開発、GitHub Projects 運用、採用・1on1・オンボーディング。</p>",
         ].join("");
         panelBody.append(bioBox);
@@ -1243,7 +1397,7 @@
       el.className = "rpg-cmd-btn";
       el.setAttribute("role", "tab");
       el.setAttribute("aria-selected", String(idx === currentCommandIndex));
-      el.innerHTML = `<span class="rpg-cmd-cursor" aria-hidden="true">▶</span><span>${cmd.label}</span><span class="rpg-cmd-sub">${cmd.sub}</span>`;
+      el.innerHTML = `<span class="rpg-cmd-cursor" aria-hidden="true">▶</span><span>${cmd.label}</span>`;
 
       el.addEventListener("click", (event) => {
         if (cmd.id === "end") {
@@ -1386,7 +1540,7 @@
     const level = calcCareerLevel(data.careers);
 
     shell.append(buildTopBar("★ ADVENTURE LOG", true));
-    shell.append(buildStageWindow(true, "DATA LOG // ABOUT"));
+    shell.append(buildStageWindow(true, "COMMUTE // ABOUT"));
 
     const tabs = [
       { id: "profile", label: "PROFILE" },
