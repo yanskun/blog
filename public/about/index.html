@@ -8,6 +8,8 @@
   <link rel="canonical" href="https://yanskun.com/about/">
   <link rel="icon" href="/favicon.ico">
   <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/graphic.css">
+  <script src="/graphic.js" defer></script>
   <meta property="og:site_name" content="yanskun">
   <meta property="og:type" content="website">
   <meta property="og:title" content="About - yanskun">
@@ -26,8 +28,12 @@
 </head>
 <body>
   <main class="container">
-    <nav class="back-nav">
+    <nav class="back-nav" aria-label="Site">
       <a href="/">← TOP</a>
+      <button type="button" class="mode-toggle" data-mode-toggle aria-pressed="false" aria-label="グラフィックモードに切り替え">
+        <span class="mode-toggle-dot" aria-hidden="true"></span>
+        <span class="mode-toggle-label">Graphic</span>
+      </button>
     </nav>
 
     <header class="site-header">

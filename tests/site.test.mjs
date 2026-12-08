@@ -14,6 +14,8 @@ test("required static files exist in public/", async () => {
     "about/index.html",
     "404.html",
     "style.css",
+    "graphic.css",
+    "graphic.js",
     "sitemap.xml",
     "favicon.ico",
     "_redirects",
@@ -27,6 +29,8 @@ test("index.html contains profile, links, career, local assets, and analytics", 
 
   assert.match(html, /<h1>yanskun<\/h1>/);
   assert.match(html, /href="\/about\/"/);
+  assert.match(html, /data-mode-toggle/);
+  assert.match(html, /aria-pressed="false"/);
   assert.match(html, /https:\/\/github\.com\/yanskun/);
   assert.match(html, /https:\/\/x\.com\/yanskun/);
   assert.match(html, /https:\/\/zenn\.dev\/yanskun/);
@@ -35,6 +39,8 @@ test("index.html contains profile, links, career, local assets, and analytics", 
   assert.match(html, /WED株式会社/);
   assert.match(html, /シアトルコンサルティング株式会社/);
   assert.match(html, /href="\.\/style\.css"/);
+  assert.match(html, /href="\.\/graphic\.css"/);
+  assert.match(html, /src="\.\/graphic\.js"/);
   assert.match(html, /href="\.\/favicon\.ico"/);
   assert.match(html, new RegExp(GA_ID));
 });
@@ -55,13 +61,19 @@ test("about/index.html contains profile sections, canonical URL, navigation, and
   assert.match(html, /Tech &amp; Workflow/);
   assert.match(html, /Experience/);
   assert.match(html, /href="\/"/);
+  assert.match(html, /data-mode-toggle/);
   assert.match(html, /href="\/style\.css"/);
+  assert.match(html, /href="\/graphic\.css"/);
+  assert.match(html, /src="\/graphic\.js"/);
   assert.match(html, new RegExp(GA_ID));
 });
 
 test("404.html links back to top and includes analytics", async () => {
   const html = await fs.readFile(path.join(publicDir, "404.html"), "utf8");
   assert.match(html, /href="\/"/);
+  assert.match(html, /data-mode-toggle/);
+  assert.match(html, /href="\/graphic\.css"/);
+  assert.match(html, /src="\/graphic\.js"/);
   assert.match(html, new RegExp(GA_ID));
 });
 
